@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import '../models/hairdresser.dart';
-import '../data/mock_data.dart';
-import '../widgets/salon_card.dart';
-import 'detail_screen.dart';
+import 'package:provider/provider.dart';
+import 'package:flutter_animate/flutter_animate.dart';
+import '../main.dart';
+import 'dart:convert';
 
 class SearchScreen extends StatefulWidget {
   const SearchScreen({super.key});
@@ -12,106 +12,122 @@ class SearchScreen extends StatefulWidget {
 }
 
 class _SearchScreenState extends State<SearchScreen> {
-  final TextEditingController _searchController = TextEditingController();
-  List<Hairdresser> _filteredSalons = [];
-  bool _isSearching = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _filteredSalons = MockData.getHairdressers();
-  }
-
-  @override
-  void dispose() {
-    _searchController.dispose();
-    super.dispose();
-  }
-
-  void _performSearch(String query) {
-    setState(() {
-      _isSearching = query.isNotEmpty;
-      if (query.isEmpty) {
-        _filteredSalons = MockData.getHairdressers();
-      } else {
-        _filteredSalons = MockData.getHairdressers()
-            .where((salon) =>
-                salon.name.toLowerCase().contains(query.toLowerCase()) ||
-                salon.district.toLowerCase().contains(query.toLowerCase()) ||
-                salon.location.toLowerCase().contains(query.toLowerCase()) ||
-                salon.category.toLowerCase().contains(query.toLowerCase()))
-            .toList();
-      }
-    });
-  }
+  String _query = '';
 
   @override
   Widget build(BuildContext context) {
+    final state = Provider.of<AppState>(context);
+    final allHairdressers = state.allHairdressers;
+    final filteredList = allHairdressers.where((h) {
+      final nameLower = h.name.toLowerCase();
+      final locationLower = h.location.toLowerCase();
+      final districtLower = h.district.toLowerCase();
+      final queryLower = _query.toLowerCase();
+      return nameLower.contains(queryLower) ||
+          locationLower.contains(queryLower) ||
+          districtLower.contains(queryLower);
+    }).toList();
+
     return Scaffold(
       appBar: AppBar(
-        title: Container(
-          decoration: BoxDecoration(
-            color: const Color(0xFFF5F5F5),
-            borderRadius: BorderRadius.circular(8),
-          ),
-          child: TextField(
-            controller: _searchController,
-            autofocus: true,
-            decoration: const InputDecoration(
-              hintText: 'Salon, hizmet veya kategori ara...',
-              prefixIcon: Icon(Icons.search),
-              border: InputBorder.none,
-              contentPadding: EdgeInsets.symmetric(
-                horizontal: 16,
-                vertical: 12,
-              ),
-            ),
-            onChanged: _performSearch,
-          ),
-        ),
+        title: const Text('Arama'),
       ),
-      body: _isSearching && _filteredSalons.isEmpty
-          ? Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(
-                    Icons.search_off,
-                    size: 64,
-                    color: Colors.grey.shade400,
-                  ),
-                  const SizedBox(height: 16),
-                  Text(
-                    'Sonuç bulunamadı',
-                    style: TextStyle(
-                      fontSize: 16,
-                      color: Colors.grey.shade600,
-                    ),
-                  ),
-                ],
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.all(16.0),
+            child: TextField(
+              decoration: InputDecoration(
+                hintText: 'Kuaför, ilçe veya semt ara...',
+                prefixIcon: const Icon(Icons.search),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide.none,
+                ),
+                filled: true,
+                fillColor: Colors.white,
               ),
-            )
-          : ListView.builder(
-              physics: const BouncingScrollPhysics(),
-              padding: const EdgeInsets.all(16),
-              itemCount: _filteredSalons.length,
-              itemBuilder: (context, index) {
-                return SalonCard(
-                  salon: _filteredSalons[index],
-                  onTap: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => DetailScreen(
-                          salon: _filteredSalons[index],
-                        ),
-                      ),
-                    );
-                  },
-                );
+              onChanged: (val) {
+                setState(() {
+                  _query = val;
+                });
               },
             ),
+          ),
+          Expanded(
+            child: filteredList.isEmpty
+                ? Center(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Icon(Icons.search_off,
+                            size: 64, color: Colors.grey),
+                        const SizedBox(height: 16),
+                        Text(
+                          _query.isEmpty
+                              ? 'Aramaya başlayın'
+                              : 'Sonuç bulunamadı',
+                          style:
+                              const TextStyle(color: Colors.grey, fontSize: 16),
+                        ),
+                      ],
+                    ),
+                  )
+                : ListView.builder(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    itemCount: filteredList.length,
+                    itemBuilder: (context, index) {
+                      final hairdresser = filteredList[index];
+                      return Card(
+                        margin: const EdgeInsets.only(bottom: 16),
+                        child: ListTile(
+                          leading: ClipRRect(
+                            borderRadius: BorderRadius.circular(8),
+                            child: hairdresser.imageUrl.startsWith('http')
+                                ? Image.network(
+                                    hairdresser.imageUrl,
+                                    width: 50,
+                                    height: 50,
+                                    fit: BoxFit.cover,
+                                    errorBuilder: (_, __, ___) => Container(
+                                        color: Colors.grey,
+                                        width: 50,
+                                        height: 50),
+                                  )
+                                : Image.memory(
+                                    base64Decode(hairdresser.imageUrl),
+                                    width: 50,
+                                    height: 50,
+                                    fit: BoxFit.cover,
+                                    errorBuilder: (_, __, ___) => Container(
+                                        color: Colors.grey,
+                                        width: 50,
+                                        height: 50),
+                                  ),
+                          ),
+                          title: Text(hairdresser.name,
+                              style:
+                                  const TextStyle(fontWeight: FontWeight.bold)),
+                          subtitle: Text(
+                              '${hairdresser.district}, ${hairdresser.location}'),
+                          trailing: const Icon(Icons.arrow_forward_ios,
+                              size: 16, color: Colors.grey),
+                          onTap: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) => HairdresserDetailScreen(
+                                    hairdresser: hairdresser),
+                              ),
+                            );
+                          },
+                        ),
+                      ).animate().fadeIn(delay: (50 * index).ms).slideX();
+                    },
+                  ),
+          ),
+        ],
+      ),
     );
   }
 }
-
-
