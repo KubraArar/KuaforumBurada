@@ -8,7 +8,7 @@ import 'models/shop_model.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:convert';
 
-import 'screens/splash_screen.dart';
+import 'screens/login_screen.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -552,7 +552,7 @@ class KuaforSepetiApp extends StatelessWidget {
             ),
           ),
         ),
-        home: const SplashScreen(),
+        home: const LoginScreen(),
       ),
     );
   }
