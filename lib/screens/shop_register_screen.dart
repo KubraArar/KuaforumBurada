@@ -5,7 +5,6 @@ import 'package:image_picker/image_picker.dart';
 import 'dart:convert';
 import '../main.dart';
 import '../models/shop_model.dart';
-import '../widgets/legal_consent_checkbox.dart';
 import 'shop_dashboard_screen.dart';
 
 class ShopRegisterScreen extends StatefulWidget {
@@ -18,19 +17,40 @@ class ShopRegisterScreen extends StatefulWidget {
 class _ShopRegisterScreenState extends State<ShopRegisterScreen> {
   final _formKey = GlobalKey<FormState>();
 
+  // Design Colors
+  final Color _primaryColor = const Color(0xFF13A4EC);
+  final Color _backgroundColor = const Color(0xFFF6F7F8);
+  final Color _textColor = const Color(0xFF111618);
+  final Color _borderColor = const Color(0xFFE5E7EB);
+  final Color _placeholderColor = const Color(0xFF617C89);
+
   // Controllers
-  final _shopNameController = TextEditingController();
+  final _shopNameController =
+      TextEditingController(); // Pre-filled in design "Glamour Hair Studio"
   final _locationController = TextEditingController();
   final _ownerNameController = TextEditingController();
   final _taxIdController = TextEditingController();
   final _phoneController = TextEditingController();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
-  final _employeeCountController = TextEditingController();
+
+  String _selectedEmployeeRange = "1-5";
+  final List<String> _employeeRanges = ["1-5", "6-10", "11-20", "20+"];
+
+  String _selectedCategory = "Kadın Kuaförü";
+  final List<String> _categories = [
+    "Kadın Kuaförü",
+    "Erkek Kuaförü",
+    "Güzellik Salonu",
+    "Çocuk Kuaförü",
+    "Hayvan Kuaförü"
+  ];
 
   // State
   bool _isLegalAccepted = false;
-  List<ShopService> _services = [];
+  List<ShopService> _services = [
+    ShopService(name: 'Manikür', price: 250), // Example default
+  ];
   List<OperatingHours> _operatingHours = [
     OperatingHours(day: 'Pazartesi'),
     OperatingHours(day: 'Salı'),
@@ -70,26 +90,29 @@ class _ShopRegisterScreenState extends State<ShopRegisterScreen> {
     });
   }
 
-  void _removeService(int index) {
-    setState(() {
-      _services.removeAt(index);
-    });
-  }
-
   void _handleRegister() {
     if (_formKey.currentState!.validate() && _isLegalAccepted) {
       _formKey.currentState!.save();
 
+      // Mapping string range to int
+      int empCount = 1;
+      if (_selectedEmployeeRange == "6-10") empCount = 10;
+      if (_selectedEmployeeRange == "11-20") empCount = 20;
+      if (_selectedEmployeeRange == "20+") empCount = 21;
+
       final shop = ShopProfile(
         id: const Uuid().v4(),
-        shopName: _shopNameController.text,
+        shopName: _shopNameController.text.isEmpty
+            ? "Glamour Hair Studio"
+            : _shopNameController.text,
         legalOwnerName: _ownerNameController.text,
         taxId: _taxIdController.text,
         location: _locationController.text,
         phoneNumber: _phoneController.text,
         email: _emailController.text,
         password: _passwordController.text,
-        employeeCount: int.tryParse(_employeeCountController.text) ?? 1,
+        category: _selectedCategory,
+        employeeCount: empCount,
         operatingHours: _operatingHours,
         services: _services,
         photoUrls: _selectedImageBase64s,
@@ -99,7 +122,6 @@ class _ShopRegisterScreenState extends State<ShopRegisterScreen> {
           Provider.of<AppState>(context, listen: false).registerShop(shop);
 
       if (success) {
-        // Auto login
         Provider.of<AppState>(context, listen: false)
             .loginShop(shop.email, shop.password);
         Navigator.pushAndRemoveUntil(
@@ -131,279 +153,654 @@ class _ShopRegisterScreenState extends State<ShopRegisterScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Dükkan Kaydı')),
-      body: Form(
-        key: _formKey,
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _buildSectionTitle('Temel Bilgiler'),
-              TextFormField(
-                controller: _shopNameController,
-                decoration: const InputDecoration(
-                    labelText: 'Dükkan Adı (Değiştirilemez)'),
-                validator: (val) => val!.isEmpty ? 'Gerekli' : null,
-              ),
-              const SizedBox(height: 12),
-              TextFormField(
-                controller: _ownerNameController,
-                decoration:
-                    const InputDecoration(labelText: 'Yasal Sahip Adı Soyadı'),
-                validator: (val) => val!.isEmpty ? 'Gerekli' : null,
-              ),
-              const SizedBox(height: 12),
-              TextFormField(
-                controller: _taxIdController,
-                decoration: const InputDecoration(labelText: 'Vergi Kimlik No'),
-                validator: (val) => val!.isEmpty ? 'Gerekli' : null,
-              ),
-              const SizedBox(height: 12),
-              TextFormField(
-                controller: _locationController,
-                decoration: const InputDecoration(labelText: 'Adres / Konum'),
-                validator: (val) => val!.isEmpty ? 'Gerekli' : null,
-              ),
-              const SizedBox(height: 12),
-              Row(
+      backgroundColor: _backgroundColor,
+      appBar: AppBar(
+        title: Text("Dükkan Sahibi Kayıt",
+            style: TextStyle(
+                color: _textColor, fontWeight: FontWeight.bold, fontSize: 18)),
+        centerTitle: true,
+        backgroundColor: _backgroundColor,
+        foregroundColor: _textColor,
+        elevation: 0,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back_ios_new, size: 20),
+          onPressed: () => Navigator.pop(context),
+        ),
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(1.0),
+          child: Container(
+            color: Colors.grey.shade200,
+            height: 1.0,
+          ),
+        ),
+      ),
+      body: Stack(
+        children: [
+          SingleChildScrollView(
+            padding: const EdgeInsets.only(
+                bottom: 140), // Space for fixed bottom bar
+            child: Form(
+              key: _formKey,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Expanded(
-                    child: TextFormField(
-                      controller: _phoneController,
-                      decoration: const InputDecoration(labelText: 'Telefon'),
-                      keyboardType: TextInputType.phone,
-                      validator: (val) => val!.isEmpty ? 'Gerekli' : null,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: TextFormField(
-                      controller: _employeeCountController,
-                      decoration:
-                          const InputDecoration(labelText: 'Çalışan Sayısı'),
-                      keyboardType: TextInputType.number,
-                      validator: (val) => val!.isEmpty ? 'Gerekli' : null,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 24),
-              _buildSectionTitle('Giriş Bilgileri'),
-              TextFormField(
-                controller: _emailController,
-                decoration: const InputDecoration(labelText: 'E-posta'),
-                keyboardType: TextInputType.emailAddress,
-                validator: (val) =>
-                    !val!.contains('@') ? 'Geçersiz e-posta' : null,
-              ),
-              const SizedBox(height: 12),
-              TextFormField(
-                controller: _passwordController,
-                decoration: const InputDecoration(labelText: 'Şifre'),
-                obscureText: true,
-                validator: (val) => val!.length < 6 ? 'En az 6 karakter' : null,
-              ),
-              const SizedBox(height: 24),
-              _buildSectionTitle('Çalışma Saatleri'),
-              _buildOperatingHours(),
-              const SizedBox(height: 24),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  _buildSectionTitle('Hizmetler ve Fiyatlar'),
-                  IconButton(
-                      onPressed: _addService,
-                      icon: const Icon(Icons.add_circle,
-                          color: Color(0xFFEA004B))),
-                ],
-              ),
-              ..._services.asMap().entries.map((entry) {
-                final index = entry.key;
-                final service = entry.value;
-                return Card(
-                  margin: const EdgeInsets.only(bottom: 8),
-                  child: Padding(
-                    padding: const EdgeInsets.all(8.0),
-                    child: Row(
+                  // Business Info
+                  _buildSectionHeader("İşletme Bilgileri"),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: Wrap(
+                      spacing: 16,
+                      runSpacing: 12,
                       children: [
-                        Expanded(
-                          flex: 2,
-                          child: TextFormField(
-                            initialValue: service.name,
-                            decoration:
-                                const InputDecoration(labelText: 'Hizmet Adı'),
-                            onChanged: (val) => service.name = val,
-                            validator: (val) => val!.isEmpty ? 'Gerekli' : null,
+                        _buildLabeledInput(
+                          label: "Dükkan Adı",
+                          child: _buildInput(
+                            controller: _shopNameController,
+                            hintText: "Glamour Hair Studio",
+                            icon: Icons.lock,
+                            readOnly:
+                                false, // Keeping editable as it affects registration
+                            filledColor: Colors.grey.shade200, // Look readonly
                           ),
                         ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          flex: 1,
-                          child: TextFormField(
-                            initialValue: service.price == 0
-                                ? ''
-                                : service.price.toString(),
-                            decoration:
-                                const InputDecoration(labelText: 'Fiyat (TL)'),
-                            keyboardType: TextInputType.number,
-                            onChanged: (val) =>
-                                service.price = double.tryParse(val) ?? 0,
-                            validator: (val) => val!.isEmpty ? 'Gerekli' : null,
+                        _buildLabeledInput(
+                          label: "Kategori",
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                            height: 56,
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(color: _borderColor),
+                            ),
+                            child: DropdownButtonHideUnderline(
+                              child: DropdownButton<String>(
+                                value: _selectedCategory,
+                                isExpanded: true,
+                                icon: Icon(Icons.arrow_drop_down,
+                                    color: _placeholderColor),
+                                items: _categories
+                                    .map((e) => DropdownMenuItem(
+                                        value: e,
+                                        child: Text(e,
+                                            style:
+                                                TextStyle(color: _textColor))))
+                                    .toList(),
+                                onChanged: (val) =>
+                                    setState(() => _selectedCategory = val!),
+                              ),
+                            ),
                           ),
                         ),
-                        IconButton(
-                            onPressed: () => _removeService(index),
-                            icon: const Icon(Icons.delete, color: Colors.red)),
+                        _buildLabeledInput(
+                          label: "Lokasyon",
+                          child: _buildInput(
+                            controller: _locationController,
+                            hintText: "Adres seçin",
+                            icon: Icons.map,
+                          ),
+                        ),
                       ],
                     ),
                   ),
-                );
-              }),
-              const SizedBox(height: 24),
-              _buildSectionTitle('Fotoğraflar'),
-              OutlinedButton.icon(
-                onPressed: _pickImage,
-                icon: const Icon(Icons.add_a_photo),
-                label: const Text('Fotoğraf Ekle'),
-              ),
-              const SizedBox(height: 12),
-              if (_selectedImageBase64s.isNotEmpty)
-                SizedBox(
-                  height: 100,
-                  child: ListView.builder(
-                    scrollDirection: Axis.horizontal,
-                    itemCount: _selectedImageBase64s.length,
-                    itemBuilder: (context, index) {
-                      return Stack(
+
+                  // Operating Hours Summary Row
+                  Container(
+                    margin: const EdgeInsets.symmetric(
+                        horizontal: 16, vertical: 12),
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 16, vertical: 12),
+                    decoration: BoxDecoration(
+                      color: _backgroundColor,
+                      border: Border.symmetric(
+                          horizontal: BorderSide(color: Colors.grey.shade200)),
+                    ),
+                    child: InkWell(
+                      onTap: _showOperatingHoursDialog,
+                      child: Row(
                         children: [
                           Container(
-                            margin: const EdgeInsets.only(right: 8),
-                            width: 100,
-                            height: 100,
+                            width: 48,
+                            height: 48,
                             decoration: BoxDecoration(
+                                color: Colors.grey.shade200,
+                                borderRadius: BorderRadius.circular(8)),
+                            child: Icon(Icons.schedule, color: _textColor),
+                          ),
+                          const SizedBox(width: 16),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text("Çalışma Saatleri",
+                                    style: TextStyle(
+                                        fontWeight: FontWeight.w600,
+                                        color: _textColor)),
+                                Text("Pazartesi - Cuma: 09:00 - 18:00",
+                                    style: TextStyle(
+                                        fontSize: 12,
+                                        color: _placeholderColor)),
+                              ],
+                            ),
+                          ),
+                          const Icon(Icons.chevron_right),
+                        ],
+                      ),
+                    ),
+                  ),
+
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: _buildLabeledInput(
+                      label: "Çalışan Sayısı",
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        height: 56,
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(color: _borderColor),
+                        ),
+                        child: DropdownButtonHideUnderline(
+                          child: DropdownButton<String>(
+                            value: _selectedEmployeeRange,
+                            isExpanded: true,
+                            items: _employeeRanges
+                                .map((e) =>
+                                    DropdownMenuItem(value: e, child: Text(e)))
+                                .toList(),
+                            onChanged: (val) =>
+                                setState(() => _selectedEmployeeRange = val!),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+
+                  // Legal Info
+                  _buildSectionHeader("Yasal Bilgiler"),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: Wrap(
+                      spacing: 16,
+                      runSpacing: 12,
+                      children: [
+                        _buildLabeledInput(
+                          label: "Yasal Sahip Adı Soyadı",
+                          child: _buildInput(
+                            controller: _ownerNameController,
+                            hintText: "Adınız Soyadınız",
+                          ),
+                        ),
+                        _buildLabeledInput(
+                          label: "Vergi Numarası",
+                          child: _buildInput(
+                            controller: _taxIdController,
+                            hintText: "10 haneli vergi numaranız",
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  // Contact
+                  _buildSectionHeader("İletişim & Giriş Bilgileri"),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: Wrap(
+                      spacing: 16,
+                      runSpacing: 12,
+                      children: [
+                        _buildLabeledInput(
+                          label: "Dükkan Telefon Numarası",
+                          child: _buildInput(
+                            controller: _phoneController,
+                            hintText: "0 (XXX) XXX XX XX",
+                            inputType: TextInputType.phone,
+                          ),
+                        ),
+                        _buildLabeledInput(
+                          label: "E-posta",
+                          child: _buildInput(
+                            controller: _emailController,
+                            hintText: "ornek@email.com",
+                            inputType: TextInputType.emailAddress,
+                          ),
+                        ),
+                        _buildLabeledInput(
+                          label: "Şifre",
+                          child: _buildInput(
+                            controller: _passwordController,
+                            hintText: "Şifrenizi oluşturun",
+                            isPassword: true,
+                            icon: Icons.visibility_off,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  // Photos
+                  _buildSectionHeader("Dükkan Görselleri"),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: GridView.builder(
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      gridDelegate:
+                          const SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: 3,
+                        crossAxisSpacing: 12,
+                        mainAxisSpacing: 12,
+                        childAspectRatio: 1,
+                      ),
+                      itemCount: _selectedImageBase64s.length + 1,
+                      itemBuilder: (context, index) {
+                        if (index == _selectedImageBase64s.length) {
+                          return GestureDetector(
+                            onTap: _pickImage,
+                            child: Container(
+                              decoration: BoxDecoration(
+                                color: Colors.grey.shade50,
+                                borderRadius: BorderRadius.circular(8),
+                                border: Border.all(
+                                    color: Colors.grey.shade300,
+                                    style: BorderStyle
+                                        .values[1]), // Dashed approximation
+                              ),
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Icon(Icons.add_photo_alternate,
+                                      size: 32, color: Colors.grey.shade400),
+                                  Text("Fotoğraf Ekle",
+                                      style: TextStyle(
+                                          fontSize: 10,
+                                          color: Colors.grey.shade500)),
+                                ],
+                              ),
+                            ),
+                          );
+                        }
+                        return Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            ClipRRect(
                               borderRadius: BorderRadius.circular(8),
-                              image: DecorationImage(
-                                image: MemoryImage(
-                                    base64Decode(_selectedImageBase64s[index])),
+                              child: Image.memory(
+                                base64Decode(_selectedImageBase64s[index]),
                                 fit: BoxFit.cover,
                               ),
                             ),
-                          ),
-                          Positioned(
-                            right: 0,
-                            top: 0,
-                            child: GestureDetector(
-                              onTap: () => _removeImage(index),
-                              child: const CircleAvatar(
-                                radius: 12,
-                                backgroundColor: Colors.red,
-                                child: Icon(Icons.close,
-                                    size: 16, color: Colors.white),
+                            Positioned(
+                              top: 4,
+                              right: 4,
+                              child: GestureDetector(
+                                onTap: () => _removeImage(index),
+                                child: Container(
+                                  padding: const EdgeInsets.all(2),
+                                  decoration: const BoxDecoration(
+                                      color: Colors.white,
+                                      shape: BoxShape.circle),
+                                  child: const Icon(Icons.close,
+                                      size: 12, color: Colors.red),
+                                ),
                               ),
                             ),
-                          ),
-                        ],
-                      );
-                    },
+                          ],
+                        );
+                      },
+                    ),
                   ),
-                ),
-              const SizedBox(height: 24),
-              LegalConsentCheckbox(
-                isChecked: _isLegalAccepted,
-                onChanged: (val) {
-                  setState(() {
-                    _isLegalAccepted = val ?? false;
-                  });
-                },
+
+                  // Services
+                  _buildSectionHeader("Hizmet Menüsü"),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: Column(
+                      children: [
+                        ..._services
+                            .map((service) => Container(
+                                  margin: const EdgeInsets.only(bottom: 12),
+                                  child: Row(
+                                    children: [
+                                      Expanded(
+                                        flex: 3,
+                                        child: _buildInput(
+                                          controller: null,
+                                          initialValue: service.name,
+                                          hintText: "Hizmet Adı",
+                                          onChanged: (v) => service.name = v,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Expanded(
+                                        flex: 2,
+                                        child: _buildInput(
+                                          controller: null,
+                                          initialValue:
+                                              service.price.toInt().toString(),
+                                          hintText: "Fiyat",
+                                          inputType: TextInputType.number,
+                                          onChanged: (v) => service.price =
+                                              double.tryParse(v) ?? 0,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Container(
+                                        width: 48,
+                                        height: 56, // Match input height
+                                        decoration: BoxDecoration(
+                                          color: Colors.grey.shade200,
+                                          borderRadius:
+                                              BorderRadius.circular(8),
+                                        ),
+                                        child: IconButton(
+                                          icon: const Icon(Icons.delete,
+                                              color: Colors.grey),
+                                          onPressed: () => setState(
+                                              () => _services.remove(service)),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ))
+                            .toList(),
+                        InkWell(
+                          onTap: _addService,
+                          child: Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.symmetric(vertical: 12),
+                            decoration: BoxDecoration(
+                              border: Border.all(
+                                  color: Colors.grey.shade300,
+                                  style: BorderStyle.values[1]),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(Icons.add_circle, color: _primaryColor),
+                                const SizedBox(width: 8),
+                                Text("Yeni Hizmet Ekle",
+                                    style: TextStyle(
+                                        color: _primaryColor,
+                                        fontWeight: FontWeight.bold)),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  const SizedBox(height: 32),
+                ],
               ),
-              const SizedBox(height: 24),
-              SizedBox(
-                width: double.infinity,
-                child: FilledButton(
-                  onPressed: _isLegalAccepted ? _handleRegister : null,
-                  child: const Text('Kaydı Tamamla'),
-                ),
-              ),
-            ],
+            ),
           ),
-        ),
+          Positioned(
+            bottom: 0,
+            left: 0,
+            right: 0,
+            child: Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: _backgroundColor,
+                border: Border(top: BorderSide(color: Colors.grey.shade200)),
+              ),
+              child: SafeArea(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Row(
+                      children: [
+                        Checkbox(
+                          value: _isLegalAccepted,
+                          onChanged: (v) =>
+                              setState(() => _isLegalAccepted = v!),
+                          activeColor: _primaryColor,
+                          shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(4)),
+                        ),
+                        Expanded(
+                          child: RichText(
+                            text: TextSpan(
+                              style: TextStyle(color: _textColor, fontSize: 13),
+                              children: [
+                                TextSpan(
+                                  text: "Kullanım Koşulları",
+                                  style: TextStyle(
+                                      color: _primaryColor,
+                                      fontWeight: FontWeight.bold),
+                                ),
+                                const TextSpan(
+                                    text: "'nı okudum ve kabul ediyorum."),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton(
+                        onPressed: _handleRegister,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: _primaryColor,
+                          padding: const EdgeInsets.symmetric(vertical: 16),
+                          shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12)),
+                        ),
+                        child: const Text("Kaydı Tamamla",
+                            style: TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.bold,
+                                fontSize: 16)),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
 
-  Widget _buildSectionTitle(String title) {
+  Widget _buildSectionHeader(String title) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.only(left: 16, right: 16, top: 24, bottom: 12),
       child: Text(title,
-          style: const TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.bold,
-              color: Color(0xFFEA004B))),
+          style: TextStyle(
+              fontSize: 18, fontWeight: FontWeight.bold, color: _textColor)),
     );
   }
 
-  Widget _buildOperatingHours() {
-    return Column(
-      children: _operatingHours.map((hours) {
-        return Card(
-          margin: const EdgeInsets.only(bottom: 8),
-          child: Padding(
-            padding: const EdgeInsets.all(8.0),
-            child: Column(
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(hours.day,
-                        style: const TextStyle(fontWeight: FontWeight.bold)),
-                    Switch(
-                      value: hours.isOpen,
-                      onChanged: (val) {
-                        setState(() {
-                          hours.isOpen = val;
-                        });
-                      },
-                      activeColor: const Color(0xFFEA004B),
-                    ),
-                  ],
-                ),
-                if (hours.isOpen)
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                    children: [
-                      _buildTimePickerButton(hours.start,
-                          (val) => setState(() => hours.start = val)),
-                      const Text('-'),
-                      _buildTimePickerButton(
-                          hours.end, (val) => setState(() => hours.end = val)),
-                    ],
-                  ),
-              ],
+  Widget _buildLabeledInput({required String label, required Widget child}) {
+    return SizedBox(
+      width: double
+          .infinity, // Constrain width in parent Wrap if needed, but defaults to full
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(label,
+              style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w500,
+                  color: _textColor)),
+          const SizedBox(height: 8),
+          child,
+        ],
+      ),
+    );
+  }
+
+  Widget _buildInput({
+    required TextEditingController? controller,
+    String? initialValue,
+    required String hintText,
+    IconData? icon,
+    bool readOnly = false,
+    bool isPassword = false,
+    TextInputType inputType = TextInputType.text,
+    Color? filledColor,
+    void Function(String)? onChanged,
+  }) {
+    return Container(
+      decoration: BoxDecoration(
+        color: filledColor ?? Colors.white,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: readOnly ? Colors.transparent : _borderColor),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: TextFormField(
+              controller: controller,
+              initialValue: initialValue,
+              readOnly: readOnly,
+              obscureText: isPassword,
+              keyboardType: inputType,
+              onChanged: onChanged,
+              decoration: InputDecoration(
+                hintText: hintText,
+                hintStyle: TextStyle(color: _placeholderColor),
+                border: InputBorder.none,
+                contentPadding:
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+              ),
+              style: TextStyle(color: _textColor),
+              validator: (v) => (v == null || v.isEmpty) ? 'Gerekli' : null,
             ),
           ),
-        );
-      }).toList(),
+          if (icon != null)
+            Padding(
+              padding: const EdgeInsets.only(right: 12),
+              child: Icon(icon, color: _placeholderColor),
+            ),
+        ],
+      ),
     );
   }
 
-  Widget _buildTimePickerButton(String currentTime, Function(String) onSelect) {
-    return TextButton(
-      onPressed: () async {
-        final time = await showTimePicker(
-          context: context,
-          initialTime: TimeOfDay(
-            hour: int.parse(currentTime.split(':')[0]),
-            minute: int.parse(currentTime.split(':')[1]),
-          ),
-        );
-        if (time != null) {
-          final formatted =
-              '${time.hour.toString().padLeft(2, '0')}:${time.minute.toString().padLeft(2, '0')}';
-          onSelect(formatted);
+  void _showOperatingHoursDialog() {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      builder: (ctx) {
+        return DraggableScrollableSheet(
+            expand: false,
+            initialChildSize: 0.6,
+            minChildSize: 0.4,
+            maxChildSize: 0.9,
+            builder: (context, scrollController) {
+              return StatefulBuilder(builder: (context, setModalState) {
+                return Column(
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Text("Çalışma Saatleri",
+                          style: TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.bold,
+                              color: _textColor)),
+                    ),
+                    Expanded(
+                      child: ListView(
+                        controller: scrollController,
+                        padding: const EdgeInsets.all(16),
+                        children: _operatingHours.map((hours) {
+                          return Padding(
+                            padding: const EdgeInsets.only(bottom: 16),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                    flex: 2,
+                                    child: Text(hours.day,
+                                        style: const TextStyle(
+                                            fontWeight: FontWeight.w500))),
+                                Switch(
+                                  value: hours.isOpen,
+                                  onChanged: (val) {
+                                    setModalState(() => hours.isOpen = val);
+                                    setState(
+                                        () {}); // Update main screen too if needed
+                                  },
+                                  activeColor: _primaryColor,
+                                ),
+                                if (hours.isOpen) ...[
+                                  const SizedBox(width: 8),
+                                  _buildTimePickBtn(
+                                      context,
+                                      hours.start,
+                                      (t) =>
+                                          setModalState(() => hours.start = t)),
+                                  const Text(" - "),
+                                  _buildTimePickBtn(
+                                      context,
+                                      hours.end,
+                                      (t) =>
+                                          setModalState(() => hours.end = t)),
+                                ] else
+                                  const Expanded(
+                                      flex: 3,
+                                      child: Text("Kapalı",
+                                          textAlign: TextAlign.center,
+                                          style:
+                                              TextStyle(color: Colors.grey))),
+                              ],
+                            ),
+                          );
+                        }).toList(),
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: SizedBox(
+                        width: double.infinity,
+                        child: ElevatedButton(
+                          onPressed: () => Navigator.pop(context),
+                          style: ElevatedButton.styleFrom(
+                              backgroundColor: _primaryColor),
+                          child: const Text("Kaydet",
+                              style: TextStyle(color: Colors.white)),
+                        ),
+                      ),
+                    )
+                  ],
+                );
+              });
+            });
+      },
+    );
+  }
+
+  Widget _buildTimePickBtn(
+      BuildContext context, String time, Function(String) onPick) {
+    return GestureDetector(
+      onTap: () async {
+        final parts = time.split(":");
+        final picked = await showTimePicker(
+            context: context,
+            initialTime: TimeOfDay(
+                hour: int.parse(parts[0]), minute: int.parse(parts[1])));
+        if (picked != null) {
+          onPick(
+              "${picked.hour.toString().padLeft(2, '0')}:${picked.minute.toString().padLeft(2, '0')}");
         }
       },
-      child: Text(currentTime),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+        decoration: BoxDecoration(
+            border: Border.all(color: Colors.grey.shade300),
+            borderRadius: BorderRadius.circular(4)),
+        child: Text(time),
+      ),
     );
   }
 }

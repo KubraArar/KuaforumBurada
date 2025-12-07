@@ -53,6 +53,7 @@ class ShopProfile {
   String phoneNumber;
   String email;
   String password; // Hashed in real app
+  String category;
   int employeeCount;
   List<OperatingHours> operatingHours;
   List<ShopService> services;
@@ -67,6 +68,7 @@ class ShopProfile {
     required this.phoneNumber,
     required this.email,
     required this.password,
+    required this.category,
     required this.employeeCount,
     required this.operatingHours,
     required this.services,
@@ -82,6 +84,7 @@ class ShopProfile {
         'phoneNumber': phoneNumber,
         'email': email,
         'password': password,
+        'category': category,
         'employeeCount': employeeCount,
         'operatingHours': operatingHours.map((e) => e.toJson()).toList(),
         'services': services.map((e) => e.toJson()).toList(),
@@ -98,6 +101,7 @@ class ShopProfile {
       phoneNumber: json['phoneNumber'],
       email: json['email'],
       password: json['password'],
+      category: json['category'] ?? 'Kuaför', // Default to Kuaför
       employeeCount: json['employeeCount'],
       operatingHours: (json['operatingHours'] as List)
           .map((e) => OperatingHours.fromJson(e))

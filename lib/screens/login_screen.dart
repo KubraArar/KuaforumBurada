@@ -4,6 +4,7 @@ import '../main.dart'; // Import MainScreen and AppState
 import '../widgets/legal_consent_checkbox.dart';
 import 'shop_register_screen.dart';
 import 'shop_dashboard_screen.dart';
+import 'category_selection_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -15,6 +16,7 @@ class LoginScreen extends StatefulWidget {
 class _LoginScreenState extends State<LoginScreen> {
   // Enum to track the current view state
   LoginView _currentView = LoginView.initial;
+  // ... (rest is same)
 
   // Login Controllers
   final _emailController = TextEditingController();
@@ -72,7 +74,8 @@ class _LoginScreenState extends State<LoginScreen> {
       if (success) {
         Navigator.pushReplacement(
           context,
-          MaterialPageRoute(builder: (context) => const MainScreen()),
+          MaterialPageRoute(
+              builder: (context) => const CategorySelectionScreen()),
         );
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -148,6 +151,136 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // Design specific colors for this screen
+    final Color primaryColor = const Color(0xFF13A4EC); // Blue from design
+
+    // If we are in initial view, we use the specific design layout
+    if (_currentView == LoginView.initial) {
+      return Scaffold(
+        body: Stack(
+          children: [
+            // Background Image
+            Positioned.fill(
+              child: Image.network(
+                'https://images.unsplash.com/photo-1560066984-138dadb4c035?w=800', // Barber shop background placeholder
+                fit: BoxFit.cover,
+                loadingBuilder: (context, child, loadingProgress) {
+                  if (loadingProgress == null) return child;
+                  return Container(color: Colors.grey.shade900);
+                },
+                errorBuilder: (context, error, stackTrace) =>
+                    Container(color: Colors.grey.shade900),
+              ),
+            ),
+            // Overlay
+            Positioned.fill(
+              child: Container(
+                color:
+                    const Color(0xFFF6F7F8).withOpacity(0.8), // Light overlay
+              ),
+            ),
+            // Content
+            SafeArea(
+              child: Column(
+                children: [
+                  const SizedBox(height: 64),
+                  // Logo Area
+                  Container(
+                    width: 80,
+                    height: 80,
+                    decoration: BoxDecoration(
+                      color: primaryColor.withOpacity(0.2),
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child:
+                        Icon(Icons.content_cut, size: 48, color: primaryColor),
+                  ),
+                  const SizedBox(height: 24),
+                  const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 16),
+                    child: Text(
+                      "KuaförSepeti'ne Hoş Geldiniz",
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 32,
+                        fontWeight: FontWeight.bold,
+                        color: Color(0xFF0D171B),
+                        letterSpacing: -0.5,
+                      ),
+                    ),
+                  ),
+                  const Spacer(),
+                  // Buttons Area
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 16, vertical: 24),
+                    child: Column(
+                      children: [
+                        _buildRoleButton(
+                          text: 'Dükkan Sahibiyim',
+                          icon: Icons.storefront,
+                          color: const Color(0xFF0F172A), // Slate 900
+                          textColor: Colors.white,
+                          onPressed: () {
+                            setState(() {
+                              _currentView = LoginView.shopOwner;
+                            });
+                          },
+                        ),
+                        const SizedBox(height: 16),
+                        _buildRoleButton(
+                          text: 'Müşteriyim',
+                          icon: Icons.person,
+                          color: primaryColor.withOpacity(0.9),
+                          textColor: Colors.white,
+                          onPressed: () {
+                            setState(() {
+                              _currentView = LoginView.customer;
+                            });
+                          },
+                        ),
+                        const SizedBox(height: 24),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Text(
+                              'Zaten bir hesabın var mı? ',
+                              style: TextStyle(
+                                color: const Color(0xFF4C809A),
+                                fontSize: 14,
+                              ),
+                            ),
+                            GestureDetector(
+                              onTap: () {
+                                setState(() {
+                                  _currentView = LoginView
+                                      .customerLogin; // Default to customer login
+                                });
+                              },
+                              child: Text(
+                                'Giriş Yap',
+                                style: TextStyle(
+                                  color: primaryColor,
+                                  fontWeight: FontWeight.bold,
+                                  decoration: TextDecoration.underline,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    // Other views (Standard Forms)
+    // Kept simple/functional but aligned with colors
     return Scaffold(
       backgroundColor: const Color(0xFFF9F9F9),
       body: SafeArea(
@@ -157,42 +290,12 @@ class _LoginScreenState extends State<LoginScreen> {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                // Logo or Title
-                const Icon(Icons.content_cut,
-                    size: 64, color: Color(0xFFEA004B)),
-                const SizedBox(height: 24),
-                const Text(
-                  'KuaförSepeti',
-                  style: TextStyle(
-                    fontSize: 32,
-                    fontWeight: FontWeight.bold,
-                    color: Color(0xFFEA004B),
-                  ),
-                ),
-                const SizedBox(height: 48),
-
-                // Dynamic Content based on state
-                if (_currentView == LoginView.initial) ...[
-                  _buildButton(
-                    text: 'Dükkan Sahibiyim',
-                    icon: Icons.store,
-                    onPressed: () {
-                      setState(() {
-                        _currentView = LoginView.shopOwner;
-                      });
-                    },
-                  ),
+                if (_currentView != LoginView.initial) ...[
+                  // Simple header for other views
+                  Icon(Icons.content_cut, size: 48, color: primaryColor),
                   const SizedBox(height: 16),
-                  _buildButton(
-                    text: 'Müşteriyim',
-                    icon: Icons.person,
-                    onPressed: () {
-                      setState(() {
-                        _currentView = LoginView.customer;
-                      });
-                    },
-                  ),
-                ] else if (_currentView == LoginView.shopOwner) ...[
+                ],
+                if (_currentView == LoginView.shopOwner) ...[
                   const Text(
                     'Dükkan Sahibi Girişi',
                     style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
@@ -201,6 +304,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   _buildButton(
                     text: 'Giriş Yapmak İstiyorum',
                     icon: Icons.login,
+                    color: const Color(0xFF0F172A),
                     onPressed: () {
                       setState(() {
                         _currentView = LoginView.shopLogin;
@@ -211,6 +315,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   _buildButton(
                     text: 'Dükkan Kaydı Oluşturmak İstiyorum',
                     icon: Icons.app_registration,
+                    color: primaryColor,
                     onPressed: () {
                       Navigator.push(
                         context,
@@ -225,7 +330,8 @@ class _LoginScreenState extends State<LoginScreen> {
                     child: const Text('Geri Dön'),
                   ),
                 ] else if (_currentView == LoginView.shopLogin) ...[
-                  _buildLoginForm(isShop: true),
+                  _buildLoginForm(
+                      isShop: true, primaryColor: const Color(0xFF0F172A)),
                 ] else if (_currentView == LoginView.customer) ...[
                   const Text(
                     'Müşteri Girişi',
@@ -235,6 +341,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   _buildButton(
                     text: 'Giriş Yap',
                     icon: Icons.login,
+                    color: primaryColor,
                     onPressed: () {
                       setState(() {
                         _currentView = LoginView.customerLogin;
@@ -245,6 +352,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   _buildButton(
                     text: 'Kayıt Ol',
                     icon: Icons.person_add,
+                    color: const Color(0xFF0F172A),
                     onPressed: () {
                       setState(() {
                         _currentView = LoginView.customerRegister;
@@ -257,9 +365,9 @@ class _LoginScreenState extends State<LoginScreen> {
                     child: const Text('Geri Dön'),
                   ),
                 ] else if (_currentView == LoginView.customerLogin) ...[
-                  _buildLoginForm(isShop: false),
+                  _buildLoginForm(isShop: false, primaryColor: primaryColor),
                 ] else if (_currentView == LoginView.customerRegister) ...[
-                  _buildRegisterForm(),
+                  _buildRegisterForm(primaryColor),
                 ],
               ],
             ),
@@ -269,25 +377,72 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 
-  Widget _buildButton(
-      {required String text,
-      required IconData icon,
-      required VoidCallback onPressed}) {
-    return SizedBox(
-      width: double.infinity,
-      child: FilledButton.icon(
-        onPressed: onPressed,
-        icon: Icon(icon),
-        label: Text(text),
-        style: FilledButton.styleFrom(
-          padding: const EdgeInsets.symmetric(vertical: 16),
-          textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+  Widget _buildRoleButton({
+    required String text,
+    required IconData icon,
+    required Color color,
+    required Color textColor,
+    required VoidCallback onPressed,
+  }) {
+    return InkWell(
+      onTap: onPressed,
+      child: Container(
+        height: 64,
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+        decoration: BoxDecoration(
+          color: color,
+          borderRadius: BorderRadius.circular(12),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.1),
+              blurRadius: 10,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+        child: Row(
+          children: [
+            Icon(icon, color: textColor, size: 28),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Text(
+                text,
+                style: TextStyle(
+                  color: textColor,
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );
   }
 
-  Widget _buildLoginForm({required bool isShop}) {
+  Widget _buildButton(
+      {required String text,
+      required IconData icon,
+      required Color color,
+      required VoidCallback onPressed}) {
+    return SizedBox(
+      width: double.infinity,
+      child: ElevatedButton.icon(
+        onPressed: onPressed,
+        icon: Icon(icon, color: Colors.white),
+        label: Text(text, style: const TextStyle(color: Colors.white)),
+        style: ElevatedButton.styleFrom(
+          backgroundColor: color,
+          padding: const EdgeInsets.symmetric(vertical: 16),
+          textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildLoginForm({required bool isShop, required Color primaryColor}) {
     return Form(
       key: _formKey,
       child: Column(
@@ -335,9 +490,19 @@ class _LoginScreenState extends State<LoginScreen> {
           const SizedBox(height: 24),
           SizedBox(
             width: double.infinity,
-            child: FilledButton(
+            child: ElevatedButton(
               onPressed: isShop ? _handleShopLogin : _handleCustomerLogin,
-              child: const Text('Giriş Yap'),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: primaryColor,
+                padding: const EdgeInsets.symmetric(vertical: 16),
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12)),
+              ),
+              child: const Text('Giriş Yap',
+                  style: TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 16)),
             ),
           ),
           const SizedBox(height: 16),
@@ -355,7 +520,7 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 
-  Widget _buildRegisterForm() {
+  Widget _buildRegisterForm(Color primaryColor) {
     return Form(
       key: _registerFormKey,
       child: Column(
@@ -444,9 +609,19 @@ class _LoginScreenState extends State<LoginScreen> {
           const SizedBox(height: 24),
           SizedBox(
             width: double.infinity,
-            child: FilledButton(
+            child: ElevatedButton(
               onPressed: _isLegalAccepted ? _handleCustomerRegister : null,
-              child: const Text('Kayıt Ol'),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: primaryColor,
+                padding: const EdgeInsets.symmetric(vertical: 16),
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12)),
+              ),
+              child: const Text('Kayıt Ol',
+                  style: TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 16)),
             ),
           ),
           const SizedBox(height: 16),
